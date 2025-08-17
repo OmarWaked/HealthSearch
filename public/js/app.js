@@ -213,31 +213,24 @@ function searchProviders() {
     // Show loading state
     showLoadingState();
     
-    // Simulate API call delay
-    setTimeout(() => {
-        try {
-            let lat, lng;
-            
-            if (currentLocation) {
-                lat = currentLocation.lat;
-                lng = currentLocation.lng;
-            } else {
-                // Simple geocoding for demo
-                const address = locationInput.value.toLowerCase();
-                const coords = geocodeAddress(address);
-                lat = coords.lat;
-                lng = coords.lng;
-                
-                // Update map view
-                if (map) {
-                    map.setView([lat, lng], 12);
-                }
+    // Get coordinates for the location
+    getCoordinatesForLocation(locationInput.value || 'current')
+        .then(coordinates => {
+            if (!coordinates) {
+                showErrorMessage('Unable to find coordinates for the specified location. Please try a different address or city.');
+                hideLoadingState();
+                return;
             }
             
-            // Generate sample providers based on insurance and filters
+            // Update map view
+            if (map) {
+                map.setView([coordinates.lat, coordinates.lng], 12);
+            }
+            
+            // Generate sample providers based on coordinates
             providers = generateSampleProviders(
-                lat, 
-                lng, 
+                coordinates.lat, 
+                coordinates.lng, 
                 parseFloat(radius.value), 
                 insuranceProvider.value,
                 planType.value,
@@ -247,40 +240,103 @@ function searchProviders() {
             
             // Display results
             displayProviders(providers);
-            updateMap(providers, lat, lng);
+            updateMap(providers, coordinates.lat, coordinates.lng);
+            hideLoadingState();
             
-        } catch (error) {
+        })
+        .catch(error => {
             console.error('Error searching providers:', error);
             showErrorMessage('Error searching for providers: ' + error.message);
-        } finally {
             hideLoadingState();
-        }
-    }, 1500);
+        });
 }
 
-// Simple geocoding for demo
-function geocodeAddress(address) {
-    const sampleLocations = {
-        "new york": { lat: 40.7128, lng: -74.0060 },
-        "los angeles": { lat: 34.0522, lng: -118.2437 },
-        "chicago": { lat: 41.8781, lng: -87.6298 },
-        "houston": { lat: 29.7604, lng: -95.3698 },
-        "phoenix": { lat: 33.4484, lng: -112.0740 },
-        "philadelphia": { lat: 39.9526, lng: -75.1652 },
-        "san antonio": { lat: 29.4241, lng: -98.4936 },
-        "san diego": { lat: 32.7157, lng: -117.1611 },
-        "dallas": { lat: 32.7767, lng: -96.7970 },
-        "san jose": { lat: 37.3382, lng: -121.8863 }
+// Real geocoding function using OpenStreetMap Nominatim API
+async function getCoordinatesForLocation(location) {
+    try {
+        // If using current location
+        if (location === 'current' && currentLocation) {
+            return currentLocation;
+        }
+        
+        // Use OpenStreetMap Nominatim API for geocoding
+        const encodedLocation = encodeURIComponent(location);
+        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedLocation}&countrycodes=us&limit=1`;
+        
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error(`Geocoding API error: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (data && data.length > 0) {
+            const result = data[0];
+            return {
+                lat: parseFloat(result.lat),
+                lng: parseFloat(result.lon)
+            };
+        } else {
+            console.warn('No geocoding results found for:', location);
+            return null;
+        }
+        
+    } catch (error) {
+        console.error('Geocoding error:', error);
+        
+        // Fallback: try to extract ZIP code and use a simple lookup
+        const zipMatch = location.match(/\b(\d{5})\b/);
+        if (zipMatch) {
+            const zipCode = zipMatch[1];
+            console.log('Attempting ZIP code fallback for:', zipCode);
+            return getCoordinatesFromZipCode(zipCode);
+        }
+        
+        throw error;
+    }
+}
+
+// Fallback ZIP code coordinate lookup
+function getCoordinatesFromZipCode(zipCode) {
+    // This is a fallback for when the geocoding API fails
+    // In production, you'd want to use a more comprehensive ZIP code database
+    const zipCoordinates = {
+        // Major US ZIP codes with approximate coordinates
+        "10001": { lat: 40.7505, lng: -73.9934 }, // NYC
+        "20001": { lat: 38.9072, lng: -77.0369 }, // DC
+        "30001": { lat: 33.7490, lng: -84.3880 }, // Atlanta
+        "40001": { lat: 38.2527, lng: -85.7585 }, // Louisville
+        "50001": { lat: 41.5868, lng: -93.6250 }, // Des Moines
+        "60001": { lat: 42.0334, lng: -88.0834 }, // Chicago area
+        "70001": { lat: 29.9511, lng: -90.0715 }, // New Orleans
+        "80001": { lat: 39.7392, lng: -104.9903 }, // Denver
+        "90001": { lat: 34.0522, lng: -118.2437 }, // LA
+        "95001": { lat: 37.3382, lng: -121.8863 }, // San Jose
+        "98101": { lat: 47.6136, lng: -122.3226 }, // Seattle
+        "99999": { lat: 39.8283, lng: -98.5795 }  // Center of US
     };
     
-    for (const [city, coords] of Object.entries(sampleLocations)) {
-        if (address.includes(city)) {
-            return coords;
+    // Find the closest ZIP code if exact match not found
+    if (zipCoordinates[zipCode]) {
+        return zipCoordinates[zipCode];
+    }
+    
+    // Find closest ZIP code by calculating distance
+    let closestZip = "99999";
+    let minDistance = Infinity;
+    
+    for (const [zip, coords] of Object.entries(zipCoordinates)) {
+        const distance = Math.sqrt(
+            Math.pow(parseInt(zipCode) - parseInt(zip), 2)
+        );
+        if (distance < minDistance) {
+            minDistance = distance;
+            closestZip = zip;
         }
     }
     
-    // Default to NYC if no match
-    return { lat: 40.7128, lng: -74.0060 };
+    console.log(`Using closest ZIP code ${closestZip} for ${zipCode}`);
+    return zipCoordinates[closestZip];
 }
 
 // Generate sample providers based on search criteria
@@ -292,6 +348,9 @@ function generateSampleProviders(lat, lng, radiusMiles, insuranceProvider, planT
     const specialties = ["Cardiology", "Dermatology", "Orthopedics", "Pediatrics", "Internal Medicine", "Family Practice", "Obstetrics", "Neurology", "Oncology"];
     
     const insuranceInfo = INSURANCE_PROVIDERS[insuranceProvider];
+    
+    // Generate realistic city names based on the actual location
+    const cityNames = generateCityNamesForLocation(lat, lng);
     
     for (let i = 0; i < count; i++) {
         // Generate random location within radius
@@ -313,15 +372,19 @@ function generateSampleProviders(lat, lng, radiusMiles, insuranceProvider, planT
         // Determine if provider accepts the selected insurance
         const acceptsInsurance = Math.random() > 0.2; // 80% chance of accepting insurance
         
+        // Select a city from the generated list
+        const randomCityIndex = Math.floor(Math.random() * cityNames.length);
+        const selectedCity = cityNames[randomCityIndex];
+        
         providers.push({
             id: i + 1,
             name: `Dr. ${['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Wilson', 'Moore'][Math.floor(Math.random() * 10)]}`,
             type: selectedProviderType,
             specialty: selectedSpecialty,
             address: `${Math.floor(Math.random() * 9000) + 1000} ${['Main St', 'Oak Ave', 'Pine Rd', 'Elm St', 'Maple Dr', 'Cedar Ln', 'Birch Way'][Math.floor(Math.random() * 7)]}`,
-            city: ['New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix', 'Philadelphia', 'San Antonio', 'San Diego', 'Dallas', 'San Jose'][Math.floor(Math.random() * 10)],
-            state: ['NY', 'CA', 'IL', 'TX', 'AZ', 'PA', 'FL', 'OH', 'GA', 'NC'][Math.floor(Math.random() * 10)],
-            zip: `${Math.floor(Math.random() * 90000) + 10000}`,
+            city: selectedCity.name,
+            state: selectedCity.state,
+            zip: `${Math.floor(Math.random() * 9000) + 10000}`,
             phone: `(${Math.floor(Math.random() * 800) + 200}) ${Math.floor(Math.random() * 800) + 200}-${Math.floor(Math.random() * 9000) + 1000}`,
             rating: Math.round((Math.random() * 1.5 + 3.5) * 10) / 10,
             accepts_insurance: acceptsInsurance,
@@ -338,6 +401,118 @@ function generateSampleProviders(lat, lng, radiusMiles, insuranceProvider, planT
     }
     
     return providers.sort((a, b) => a.distance - b.distance);
+}
+
+// Generate realistic city names based on actual coordinates
+function generateCityNamesForLocation(lat, lng) {
+    // Define major US regions with their approximate boundaries
+    const regions = [
+        {
+            name: "Northeast",
+            bounds: { north: 47.0, south: 35.0, east: -66.0, west: -80.0 },
+            cities: [
+                { name: "New York", state: "NY" }, { name: "Boston", state: "MA" },
+                { name: "Philadelphia", state: "PA" }, { name: "Washington", state: "DC" },
+                { name: "Baltimore", state: "MD" }, { name: "Pittsburgh", state: "PA" },
+                { name: "Buffalo", state: "NY" }, { name: "Rochester", state: "NY" },
+                { name: "Albany", state: "NY" }, { name: "Hartford", state: "CT" }
+            ]
+        },
+        {
+            name: "Southeast",
+            bounds: { north: 37.0, south: 25.0, east: -75.0, west: -95.0 },
+            cities: [
+                { name: "Atlanta", state: "GA" }, { name: "Miami", state: "FL" },
+                { name: "Orlando", state: "FL" }, { name: "Tampa", state: "FL" },
+                { name: "Jacksonville", state: "FL" }, { name: "Charlotte", state: "NC" },
+                { name: "Raleigh", state: "NC" }, { name: "Nashville", state: "TN" },
+                { name: "Memphis", state: "TN" }, { name: "New Orleans", state: "LA" }
+            ]
+        },
+        {
+            name: "Midwest",
+            bounds: { north: 49.0, south: 35.0, east: -80.0, west: -104.0 },
+            cities: [
+                { name: "Chicago", state: "IL" }, { name: "Detroit", state: "MI" },
+                { name: "Minneapolis", state: "MN" }, { name: "Milwaukee", state: "WI" },
+                { name: "Indianapolis", state: "IN" }, { name: "Columbus", state: "OH" },
+                { name: "Cleveland", state: "OH" }, { name: "Cincinnati", state: "OH" },
+                { name: "Kansas City", state: "MO" }, { name: "St. Louis", state: "MO" }
+            ]
+        },
+        {
+            name: "Southwest",
+            bounds: { north: 37.0, south: 26.0, east: -95.0, west: -109.0 },
+            cities: [
+                { name: "Houston", state: "TX" }, { name: "Dallas", state: "TX" },
+                { name: "Austin", state: "TX" }, { name: "San Antonio", state: "TX" },
+                { name: "Fort Worth", state: "TX" }, { name: "El Paso", state: "TX" },
+                { name: "Phoenix", state: "AZ" }, { name: "Tucson", state: "AZ" },
+                { name: "Albuquerque", state: "NM" }, { name: "Oklahoma City", state: "OK" }
+            ]
+        },
+        {
+            name: "West Coast",
+            bounds: { north: 49.0, south: 32.0, east: -109.0, west: -125.0 },
+            cities: [
+                { name: "Los Angeles", state: "CA" }, { name: "San Francisco", state: "CA" },
+                { name: "San Diego", state: "CA" }, { name: "Sacramento", state: "CA" },
+                { name: "Seattle", state: "WA" }, { name: "Portland", state: "OR" },
+                { name: "San Jose", state: "CA" }, { name: "Oakland", state: "CA" },
+                { name: "Fresno", state: "CA" }, { name: "Long Beach", state: "CA" }
+            ]
+        },
+        {
+            name: "Mountain",
+            bounds: { north: 49.0, south: 35.0, east: -104.0, west: -125.0 },
+            cities: [
+                { name: "Denver", state: "CO" }, { name: "Salt Lake City", state: "UT" },
+                { name: "Las Vegas", state: "NV" }, { name: "Boise", state: "ID" },
+                { name: "Helena", state: "MT" }, { name: "Cheyenne", state: "WY" },
+                { name: "Billings", state: "MT" }, { name: "Reno", state: "NV" },
+                { name: "Spokane", state: "WA" }, { name: "Missoula", state: "MT" }
+            ]
+        }
+    ];
+    
+    // Find the region that contains the coordinates
+    let selectedRegion = regions[0];
+    for (const region of regions) {
+        if (lat >= region.bounds.south && lat <= region.bounds.north &&
+            lng >= region.bounds.west && lng <= region.bounds.east) {
+            selectedRegion = region;
+            break;
+        }
+    }
+    
+    // Add some smaller cities and suburbs to make it more realistic
+    const additionalCities = generateSuburbanCities(selectedRegion.cities, lat, lng);
+    return [...selectedRegion.cities, ...additionalCities];
+}
+
+// Generate suburban cities around the main cities
+function generateSuburbanCities(mainCities, centerLat, centerLng) {
+    const suburbanCities = [];
+    const suburbanNames = [
+        "Springfield", "Franklin", "Clinton", "Salem", "Georgetown", "Madison",
+        "Jackson", "Lincoln", "Jefferson", "Washington", "Arlington", "Riverside",
+        "Fairview", "Greenwood", "Oakland", "Pineville", "Maplewood", "Cedar Park"
+    ];
+    
+    const states = ["CA", "TX", "NY", "FL", "IL", "PA", "OH", "GA", "NC", "MI"];
+    
+    // Generate 5-10 suburban cities
+    for (let i = 0; i < Math.floor(Math.random() * 6) + 5; i++) {
+        const randomName = suburbanNames[Math.floor(Math.random() * suburbanNames.length)];
+        const randomState = states[Math.floor(Math.random() * states.length)];
+        
+        suburbanCities.push({
+            name: randomName,
+            state: randomState
+        });
+    }
+    
+    return suburbanCities;
 }
 
 // Display providers in the list
@@ -458,10 +633,7 @@ function updateMap(providers, centerLat, centerLng) {
     
     // Add provider markers
     providers.forEach((provider, index) => {
-        const markerColor = provider.accepts_insurance ? 'green' : 'red';
-        const markerIcon = L.Icon.Default();
-        
-        const marker = L.marker([provider.lat, provider.lng], { icon: markerIcon })
+        const marker = L.marker([provider.lat, provider.lng])
             .addTo(map)
             .bindPopup(`
                 <div class="text-center">

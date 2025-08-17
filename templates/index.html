@@ -1,129 +1,381 @@
-{% extends "base.html" %}
-
-{% block title %}HealthSearch - Find Your Perfect Health Insurance{% endblock %}
-
-{% block content %}
-<!-- Hero Section -->
-<section class="hero-section">
-    <div class="container">
-        <div class="row align-items-center min-vh-100">
-            <div class="col-lg-6">
-                <h1 class="hero-title display-4 fw-bold text-white mb-4">
-                    Find Your Perfect Health Insurance
-                </h1>
-                <p class="hero-subtitle lead text-white-50 mb-5">
-                    Compare plans from top providers and find healthcare professionals who accept your insurance. 
-                    Get covered, stay healthy, and save money.
-                </p>
-                <div class="hero-buttons">
-                    <a href="{{ url_for('select_insurance') }}" class="btn btn-primary btn-lg me-3 mb-2">
-                        <i class="fas fa-shield-alt me-2"></i>Compare Plans
-                    </a>
-                    <a href="{{ url_for('search_providers') }}" class="btn btn-outline-light btn-lg mb-2">
-                        <i class="fas fa-search me-2"></i>Find Providers
-                    </a>
-                </div>
-            </div>
-            <div class="col-lg-6 text-center">
-                <div class="hero-image">
-                    <i class="fas fa-heartbeat text-white" style="font-size: 15rem; opacity: 0.1;"></i>
-                </div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthSearch - Find Healthcare Providers</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-heartbeat me-2"></i>
+                HealthSearch
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#search">Search</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#about">About</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#contact">Contact</a>
+                    </li>
+                </ul>
             </div>
         </div>
-    </div>
-</section>
+    </nav>
 
-<!-- Features Section -->
-<section class="features-section py-5">
-    <div class="container">
-        <div class="row text-center mb-5">
-            <div class="col-12">
-                <h2 class="section-title">Why Choose HealthSearch?</h2>
-                <p class="section-subtitle text-muted">We make finding the right health insurance simple and stress-free</p>
-            </div>
-        </div>
-        <div class="row g-4">
-            <div class="col-md-4">
-                <div class="feature-card text-center p-4 h-100">
-                    <div class="feature-icon mb-3">
-                        <i class="fas fa-shield-alt text-primary" style="font-size: 3rem;"></i>
+    <!-- Hero Section -->
+    <section id="hero" class="hero-section">
+        <div class="container">
+            <div class="row align-items-center min-vh-100">
+                <div class="col-lg-6">
+                    <h1 class="hero-title">
+                        Find Healthcare Providers
+                        <span class="text-primary">That Accept Your Insurance</span>
+                    </h1>
+                    <p class="hero-subtitle">
+                        Search for doctors, specialists, and healthcare facilities near you. 
+                        Filter by insurance provider, plan type, and specialty. 
+                        Get accurate results with our real-time geocoding system.
+                    </p>
+                    <div class="hero-buttons">
+                        <a href="#search" class="btn btn-primary btn-lg me-3">
+                            <i class="fas fa-search me-2"></i>Start Searching
+                        </a>
+                        <a href="#about" class="btn btn-outline-light btn-lg">
+                            <i class="fas fa-info-circle me-2"></i>Learn More
+                        </a>
                     </div>
-                    <h4>Compare Plans</h4>
-                    <p class="text-muted">Side-by-side comparison of insurance plans from top providers with transparent pricing.</p>
                 </div>
-            </div>
-            <div class="col-md-4">
-                <div class="feature-card text-center p-4 h-100">
-                    <div class="feature-icon mb-3">
-                        <i class="fas fa-map-marker-alt text-primary" style="font-size: 3rem;"></i>
+                <div class="col-lg-6">
+                    <div class="hero-image">
+                        <i class="fas fa-map-marked-alt fa-8x text-primary opacity-25"></i>
                     </div>
-                    <h4>Find Providers</h4>
-                    <p class="text-muted">Locate healthcare professionals near you who accept your insurance plan.</p>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="feature-card text-center p-4 h-100">
-                    <div class="feature-icon mb-3">
-                        <i class="fas fa-mobile-alt text-primary" style="font-size: 3rem;"></i>
-                    </div>
-                    <h4>Easy to Use</h4>
-                    <p class="text-muted">Modern, intuitive interface that works seamlessly on all devices.</p>
                 </div>
             </div>
         </div>
-    </div>
-</section>
+    </section>
 
-<!-- Insurance Providers Section -->
-<section class="providers-section py-5 bg-light">
-    <div class="container">
-        <div class="row text-center mb-5">
-            <div class="col-12">
-                <h2 class="section-title">Top Insurance Providers</h2>
-                <p class="section-subtitle text-muted">Trusted by millions of Americans nationwide</p>
-            </div>
-        </div>
-        <div class="row g-4">
-            {% for provider, details in insurance_providers.items() %}
-            <div class="col-md-6 col-lg-4">
-                <div class="provider-card h-100">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body text-center p-4">
-                            <div class="provider-logo mb-3">
-                                <i class="fas fa-building text-primary" style="font-size: 3rem;"></i>
+    <!-- Search Section -->
+    <section id="search" class="search-section py-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-4">
+                    <!-- Search Controls -->
+                    <div class="search-controls">
+                        <h3 class="mb-4">
+                            <i class="fas fa-filter me-2"></i>Search Filters
+                        </h3>
+                        
+                        <form id="searchForm">
+                            <!-- Insurance Provider -->
+                            <div class="mb-3">
+                                <label for="insuranceProvider" class="form-label">Insurance Provider *</label>
+                                <select class="form-select" id="insuranceProvider" required>
+                                    <option value="">Select Insurance Provider</option>
+                                    <option value="bluecross">Blue Cross Blue Shield</option>
+                                    <option value="aetna">Aetna</option>
+                                    <option value="unitedhealth">UnitedHealth</option>
+                                    <option value="cigna">Cigna</option>
+                                    <option value="kaiser">Kaiser Permanente</option>
+                                    <option value="humana">Humana</option>
+                                </select>
                             </div>
-                            <h5 class="card-title">{{ provider }}</h5>
-                            <p class="card-text text-muted">{{ details.description }}</p>
-                            <div class="plan-types mb-3">
-                                {% for plan in details.plans[:3] %}
-                                <span class="badge bg-light text-dark me-1">{{ plan }}</span>
-                                {% endfor %}
-                                {% if details.plans|length > 3 %}
-                                <span class="badge bg-light text-dark">+{{ details.plans|length - 3 }} more</span>
-                                {% endif %}
+                            
+                            <!-- Plan Type -->
+                            <div class="mb-3">
+                                <label for="planType" class="form-label">Plan Type *</label>
+                                <select class="form-select" id="planType" required>
+                                    <option value="">Select Plan Type</option>
+                                    <option value="PPO">PPO</option>
+                                    <option value="HMO">HMO</option>
+                                    <option value="EPO">EPO</option>
+                                    <option value="POS">POS</option>
+                                    <option value="HDHP">HDHP</option>
+                                    <option value="Medicare Advantage">Medicare Advantage</option>
+                                    <option value="Medicaid">Medicaid</option>
+                                </select>
                             </div>
-                            <a href="{{ url_for('select_insurance') }}" class="btn btn-outline-primary">View Plans</a>
+                            
+                            <!-- Location -->
+                            <div class="mb-3">
+                                <label for="locationInput" class="form-label">Location *</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="locationInput" 
+                                           placeholder="Enter city, ZIP code, or address" required>
+                                    <button type="button" class="btn btn-outline-secondary" id="useMyLocation">
+                                        <i class="fas fa-crosshairs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Search Radius -->
+                            <div class="mb-3">
+                                <label for="searchRadius" class="form-label">Search Radius</label>
+                                <select class="form-select" id="searchRadius">
+                                    <option value="5">5 miles</option>
+                                    <option value="10" selected>10 miles</option>
+                                    <option value="25">25 miles</option>
+                                    <option value="50">50 miles</option>
+                                    <option value="100">100 miles</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Provider Type -->
+                            <div class="mb-3">
+                                <label for="providerType" class="form-label">Provider Type</label>
+                                <select class="form-select" id="providerType">
+                                    <option value="">Any Type</option>
+                                    <option value="Primary Care">Primary Care</option>
+                                    <option value="Specialist">Specialist</option>
+                                    <option value="Hospital">Hospital</option>
+                                    <option value="Urgent Care">Urgent Care</option>
+                                    <option value="Dental">Dental</option>
+                                    <option value="Vision">Vision</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Specialty (shown only when Specialist is selected) -->
+                            <div class="mb-3" id="specialtyGroup" style="display: none;">
+                                <label for="specialty" class="form-label">Specialty</label>
+                                <select class="form-select" id="specialty">
+                                    <option value="">Any Specialty</option>
+                                    <option value="Cardiology">Cardiology</option>
+                                    <option value="Dermatology">Dermatology</option>
+                                    <option value="Orthopedics">Orthopedics</option>
+                                    <option value="Pediatrics">Pediatrics</option>
+                                    <option value="Internal Medicine">Internal Medicine</option>
+                                    <option value="Family Practice">Family Practice</option>
+                                    <option value="Obstetrics">Obstetrics</option>
+                                    <option value="Neurology">Neurology</option>
+                                    <option value="Oncology">Oncology</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Search Button -->
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search me-2"></i>Search Providers
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <div class="col-lg-8">
+                    <!-- Results Container -->
+                    <div class="results-container">
+                        <!-- Loading State -->
+                        <div id="loadingState" class="text-center py-5" style="display: none;">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-3">Searching for providers...</p>
+                        </div>
+                        
+                        <!-- Results Header -->
+                        <div class="results-header mb-4">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h3>
+                                    <i class="fas fa-list me-2"></i>Search Results
+                                    <span id="providerCount" class="badge bg-primary ms-2">0</span>
+                                </h3>
+                                <button class="btn btn-outline-primary" id="toggleView">
+                                    <i class="fas fa-map me-2"></i>Toggle Map
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Map Container -->
+                        <div class="map-container mb-4">
+                            <div id="providerMap" class="provider-map"></div>
+                        </div>
+                        
+                        <!-- Results List -->
+                        <div class="results-list">
+                            <div id="providerList" class="text-center text-muted py-5">
+                                <i class="fas fa-search fa-3x mb-3"></i>
+                                <p>Enter your search criteria above to find healthcare providers</p>
+                                <p class="small">The map will show providers that accept your insurance plan</p>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-            {% endfor %}
         </div>
-    </div>
-</section>
+    </section>
 
-<!-- CTA Section -->
-<section class="cta-section py-5">
-    <div class="container">
-        <div class="row justify-content-center text-center">
-            <div class="col-lg-8">
-                <h2 class="text-white mb-4">Ready to Find Your Perfect Health Insurance?</h2>
-                <p class="text-white-50 mb-4">Join thousands of Americans who have found the right coverage through HealthSearch.</p>
-                <a href="{{ url_for('select_insurance') }}" class="btn btn-light btn-lg">
-                    Get Started Today
-                </a>
+    <!-- About Section -->
+    <section id="about" class="about-section py-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-8 mx-auto text-center">
+                    <h2 class="section-title">About HealthSearch</h2>
+                    <p class="section-subtitle">
+                        Your trusted platform for finding healthcare providers that accept your insurance
+                    </p>
+                    
+                    <div class="row mt-5">
+                        <div class="col-md-4">
+                            <div class="feature-card text-center p-4">
+                                <i class="fas fa-map-marked-alt fa-3x text-primary mb-3"></i>
+                                <h5>Real-Time Geocoding</h5>
+                                <p>Accurate location mapping for any US city, ZIP code, or address using advanced geocoding technology.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="feature-card text-center p-4">
+                                <i class="fas fa-shield-alt fa-3x text-primary mb-3"></i>
+                                <h5>Insurance Verification</h5>
+                                <p>Find providers that specifically accept your insurance provider and plan type.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="feature-card text-center p-4">
+                                <i class="fas fa-filter fa-3x text-primary mb-3"></i>
+                                <h5>Advanced Filtering</h5>
+                                <p>Filter by provider type, specialty, distance, and more to find exactly what you need.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
-</section>
-{% endblock %}
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="contact-section py-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-8 mx-auto text-center">
+                    <h2 class="section-title">Contact Us</h2>
+                    <p class="section-subtitle">
+                        Have questions or need support? We're here to help!
+                    </p>
+                    
+                    <div class="row mt-5">
+                        <div class="col-md-4">
+                            <div class="contact-info">
+                                <i class="fas fa-envelope fa-2x text-primary mb-3"></i>
+                                <h5>Email</h5>
+                                <p>support@healthsearch.com</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="contact-info">
+                                <i class="fas fa-phone fa-2x text-primary mb-3"></i>
+                                <h5>Phone</h5>
+                                <p>1-800-HEALTH</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="contact-info">
+                                <i class="fas fa-clock fa-2x text-primary mb-3"></i>
+                                <h5>Hours</h5>
+                                <p>24/7 Support</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer py-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <h5 class="text-white mb-3">HealthSearch</h5>
+                    <p class="text-muted">
+                        Your trusted platform for finding healthcare providers that accept your insurance plan.
+                    </p>
+                    <div class="social-links">
+                        <a href="#" class="text-muted me-3"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="text-muted me-3"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="text-muted me-3"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="#" class="text-muted"><i class="fab fa-instagram"></i></a>
+                    </div>
+                </div>
+                
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <h6 class="text-white mb-3">Quick Links</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="#search" class="text-muted">Search Providers</a></li>
+                        <li><a href="#about" class="text-muted">About Us</a></li>
+                        <li><a href="#contact" class="text-muted">Contact</a></li>
+                        <li><a href="#" class="text-muted">Privacy Policy</a></li>
+                    </ul>
+                </div>
+                
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <h6 class="text-white mb-3">Insurance Types</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="#" class="text-muted">PPO Plans</a></li>
+                        <li><a href="#" class="text-muted">HMO Plans</a></li>
+                        <li><a href="#" class="text-muted">Medicare</a></li>
+                        <li><a href="#" class="text-muted">Medicaid</a></li>
+                    </ul>
+                </div>
+                
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <h6 class="text-white mb-3">Resources</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="#" class="text-muted">Healthcare Guide</a></li>
+                        <li><a href="#" class="text-muted">Insurance Tips</a></li>
+                        <li><a href="#" class="text-muted">Provider Directory</a></li>
+                        <li><a href="#" class="text-muted">Support Center</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <hr class="my-4">
+            
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <p class="text-muted mb-0">
+                        © 2024 HealthSearch. All rights reserved.
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="text-muted mb-0">
+                        Built with <i class="fas fa-heart text-danger"></i> for better healthcare access
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
