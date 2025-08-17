@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+
+{% block title %}Select Health Insurance - HealthSearch{% endblock %}
+
+{% block content %}
+<section class="insurance-selection py-5">
+    <div class="container">
+        <!-- Header -->
+        <div class="row text-center mb-5">
+            <div class="col-12">
+                <h1 class="section-title">Select Your Health Insurance Plan</h1>
+                <p class="section-subtitle text-muted">Compare plans and find the coverage that's right for you</p>
+            </div>
+        </div>
+
+        <!-- Insurance Provider Selection -->
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0"><i class="fas fa-building me-2"></i>Choose Your Insurance Provider</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            {% for provider, details in insurance_providers.items() %}
+                            <div class="col-md-6 col-lg-4">
+                                <div class="provider-option" data-provider="{{ provider }}">
+                                    <div class="card h-100 border provider-card-selectable">
+                                        <div class="card-body text-center p-3">
+                                            <div class="provider-logo mb-2">
+                                                <i class="fas fa-building text-primary" style="font-size: 2rem;"></i>
+                                            </div>
+                                            <h6 class="card-title">{{ provider }}</h6>
+                                            <p class="card-text small text-muted">{{ details.description }}</p>
+                                            <div class="plan-types">
+                                                {% for plan in details.plans %}
+                                                <span class="badge bg-light text-dark me-1 mb-1">{{ plan }}</span>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Plan Comparison -->
+        <div class="row mb-5" id="planComparison" style="display: none;">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-success text-white">
+                        <h4 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Plan Comparison</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Plan Type</th>
+                                        <th>Monthly Premium</th>
+                                        <th>Deductible</th>
+                                        <th>Copay</th>
+                                        <th>Out-of-Pocket Max</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="planTableBody">
+                                    <!-- Plans will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Selected Plan Summary -->
+        <div class="row mb-5" id="selectedPlanSummary" style="display: none;">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm border-success">
+                    <div class="card-header bg-success text-white">
+                        <h4 class="mb-0"><i class="fas fa-check-circle me-2"></i>Your Selected Plan</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h5 id="selectedPlanName"></h5>
+                                <p class="text-muted" id="selectedPlanDetails"></p>
+                            </div>
+                            <div class="col-md-4 text-md-end">
+                                <a href="{{ url_for('search_providers') }}" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-search me-2"></i>Find Providers
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Plan Details Modal -->
+        <div class="modal fade" id="planDetailsModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Plan Details</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body" id="planModalBody">
+                        <!-- Plan details will be populated here -->
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-primary" id="selectPlanBtn">Select This Plan</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Sample plan data (in real app, this would come from the backend)
+const planData = {
+    "Blue Cross Blue Shield": {
+        "PPO": {
+            name: "Blue Cross Blue Shield PPO",
+            monthly_premium: "$450",
+            deductible: "$1,500",
+            copay: "$25",
+            out_of_pocket_max: "$6,000",
+            description: "Flexible PPO plan with nationwide coverage",
+            benefits: ["No referrals needed", "Out-of-network coverage", "Prescription drug coverage", "Preventive care included"],
+            network_size: "Large",
+            customer_satisfaction: "4.5/5"
+        },
+        "HMO": {
+            name: "Blue Cross Blue Shield HMO",
+            monthly_premium: "$380",
+            deductible: "$1,000",
+            copay: "$20",
+            out_of_pocket_max: "$5,000",
+            description: "Cost-effective HMO plan with comprehensive coverage",
+            benefits: ["Lower premiums", "No deductibles for many services", "Preventive care included", "Prescription drug coverage"],
+            network_size: "Large",
+            customer_satisfaction: "4.3/5"
+        }
+    },
+    "Aetna": {
+        "PPO": {
+            name: "Aetna PPO",
+            monthly_premium: "$480",
+            deductible: "$1,800",
+            copay: "$30",
+            out_of_pocket_max: "$7,000",
+            description: "Flexible PPO with extensive provider network",
+            benefits: ["No referrals needed", "Out-of-network coverage", "Prescription drug coverage", "Wellness programs"],
+            network_size: "Large",
+            customer_satisfaction: "4.4/5"
+        },
+        "HMO": {
+            name: "Aetna HMO",
+            monthly_premium: "$400",
+            deductible: "$1,200",
+            copay: "$25",
+            out_of_pocket_max: "$5,500",
+            description: "Affordable HMO with comprehensive benefits",
+            benefits: ["Lower premiums", "No deductibles for many services", "Preventive care included", "Health coaching"],
+            network_size: "Large",
+            customer_satisfaction: "4.2/5"
+        }
+    }
+};
+
+let selectedProvider = null;
+let selectedPlan = null;
+
+// Provider selection
+document.querySelectorAll('.provider-option').forEach(option => {
+    option.addEventListener('click', function() {
+        const provider = this.dataset.provider;
+        selectedProvider = provider;
+        
+        // Update UI
+        document.querySelectorAll('.provider-card-selectable').forEach(card => {
+            card.classList.remove('border-success', 'border-3');
+        });
+        this.querySelector('.provider-card-selectable').classList.add('border-success', 'border-3');
+        
+        // Show plan comparison
+        showPlanComparison(provider);
+    });
+});
+
+function showPlanComparison(provider) {
+    const planComparison = document.getElementById('planComparison');
+    const planTableBody = document.getElementById('planTableBody');
+    
+    if (planData[provider]) {
+        planTableBody.innerHTML = '';
+        
+        Object.entries(planData[provider]).forEach(([planType, plan]) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><strong>${planType}</strong></td>
+                <td>${plan.monthly_premium}</td>
+                <td>${plan.deductible}</td>
+                <td>${plan.copay}</td>
+                <td>${plan.out_of_pocket_max}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="showPlanDetails('${provider}', '${planType}')">
+                        <i class="fas fa-info-circle me-1"></i>Details
+                    </button>
+                </td>
+            `;
+            planTableBody.appendChild(row);
+        });
+        
+        planComparison.style.display = 'block';
+    }
+}
+
+function showPlanDetails(provider, planType) {
+    const plan = planData[provider][planType];
+    const modalBody = document.getElementById('planModalBody');
+    
+    modalBody.innerHTML = `
+        <div class="row">
+            <div class="col-md-8">
+                <h4>${plan.name}</h4>
+                <p class="text-muted">${plan.description}</p>
+                
+                <h6 class="mt-4">Key Benefits:</h6>
+                <ul>
+                    ${plan.benefits.map(benefit => `<li>${benefit}</li>`).join('')}
+                </ul>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-light">
+                    <div class="card-body">
+                        <h6>Plan Summary</h6>
+                        <p><strong>Monthly Premium:</strong> ${plan.monthly_premium}</p>
+                        <p><strong>Deductible:</strong> ${plan.deductible}</p>
+                        <p><strong>Copay:</strong> ${plan.copay}</p>
+                        <p><strong>Out-of-Pocket Max:</strong> ${plan.out_of_pocket_max}</p>
+                        <p><strong>Network Size:</strong> ${plan.network_size}</p>
+                        <p><strong>Customer Satisfaction:</strong> ${plan.customer_satisfaction}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Store selected plan info
+    selectedPlan = { provider, planType, ...plan };
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('planDetailsModal'));
+    modal.show();
+}
+
+// Plan selection
+document.getElementById('selectPlanBtn').addEventListener('click', function() {
+    if (selectedPlan) {
+        // Update selected plan summary
+        document.getElementById('selectedPlanName').textContent = selectedPlan.name;
+        document.getElementById('selectedPlanDetails').textContent = selectedPlan.description;
+        
+        // Show summary
+        document.getElementById('selectedPlanSummary').style.display = 'block';
+        
+        // Store in localStorage for provider search
+        localStorage.setItem('selectedInsurance', JSON.stringify(selectedPlan));
+        
+        // Close modal
+        const modal = bootstrap.Modal.getInstance(document.getElementById('planDetailsModal'));
+        modal.hide();
+        
+        // Scroll to summary
+        document.getElementById('selectedPlanSummary').scrollIntoView({ behavior: 'smooth' });
+    }
+});
+</script>
+{% endblock %}

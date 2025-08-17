@@ -1,0 +1,458 @@
+{% extends "base.html" %}
+
+{% block title %}Find Healthcare Providers - HealthSearch{% endblock %}
+
+{% block content %}
+<section class="provider-search py-5">
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="section-title text-center">Find Healthcare Providers</h1>
+                <p class="section-subtitle text-center text-muted">Locate healthcare professionals who accept your insurance</p>
+            </div>
+        </div>
+
+        <!-- Search Controls -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Location Input -->
+                            <div class="col-md-4">
+                                <label for="locationInput" class="form-label">
+                                    <i class="fas fa-map-marker-alt me-2"></i>Location
+                                </label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="locationInput" 
+                                           placeholder="Enter city, zip code, or address">
+                                    <button class="btn btn-outline-primary" type="button" id="useMyLocation">
+                                        <i class="fas fa-crosshairs"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Insurance Type -->
+                            <div class="col-md-3">
+                                <label for="insuranceType" class="form-label">
+                                    <i class="fas fa-shield-alt me-2"></i>Insurance Type
+                                </label>
+                                <select class="form-select" id="insuranceType">
+                                    <option value="PPO">PPO</option>
+                                    <option value="HMO">HMO</option>
+                                    <option value="EPO">EPO</option>
+                                    <option value="POS">POS</option>
+                                    <option value="HDHP">HDHP</option>
+                                </select>
+                            </div>
+
+                            <!-- Search Radius -->
+                            <div class="col-md-2">
+                                <label for="searchRadius" class="form-label">
+                                    <i class="fas fa-ruler me-2"></i>Radius (miles)
+                                </label>
+                                <select class="form-select" id="searchRadius">
+                                    <option value="5">5 miles</option>
+                                    <option value="10" selected>10 miles</option>
+                                    <option value="25">25 miles</option>
+                                    <option value="50">50 miles</option>
+                                </select>
+                            </div>
+
+                            <!-- Search Button -->
+                            <div class="col-md-3 d-flex align-items-end">
+                                <button class="btn btn-primary w-100" id="searchProviders">
+                                    <i class="fas fa-search me-2"></i>Search Providers
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Additional Filters -->
+                        <div class="row mt-3" id="additionalFilters" style="display: none;">
+                            <div class="col-12">
+                                <hr>
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <label for="providerType" class="form-label">Provider Type</label>
+                                        <select class="form-select" id="providerType">
+                                            <option value="">All Types</option>
+                                            <option value="Primary Care">Primary Care</option>
+                                            <option value="Specialist">Specialist</option>
+                                            <option value="Hospital">Hospital</option>
+                                            <option value="Urgent Care">Urgent Care</option>
+                                            <option value="Dental">Dental</option>
+                                            <option value="Vision">Vision</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="specialty" class="form-label">Specialty</label>
+                                        <select class="form-select" id="specialty">
+                                            <option value="">All Specialties</option>
+                                            <option value="Cardiology">Cardiology</option>
+                                            <option value="Dermatology">Dermatology</option>
+                                            <option value="Orthopedics">Orthopedics</option>
+                                            <option value="Pediatrics">Pediatrics</option>
+                                            <option value="Internal Medicine">Internal Medicine</option>
+                                            <option value="Family Practice">Family Practice</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="minRating" class="form-label">Minimum Rating</label>
+                                        <select class="form-select" id="minRating">
+                                            <option value="0">Any Rating</option>
+                                            <option value="3.5">3.5+ Stars</option>
+                                            <option value="4.0">4.0+ Stars</option>
+                                            <option value="4.5">4.5+ Stars</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 d-flex align-items-end">
+                                        <button class="btn btn-outline-secondary w-100" id="clearFilters">
+                                            <i class="fas fa-times me-2"></i>Clear Filters
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Toggle Filters Button -->
+                        <div class="row mt-3">
+                            <div class="col-12 text-center">
+                                <button class="btn btn-link text-decoration-none" id="toggleFilters">
+                                    <i class="fas fa-filter me-2"></i>Show Additional Filters
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="row">
+            <!-- Map Column -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-map me-2"></i>Provider Map
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="providerMap" style="height: 600px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results List Column -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-list me-2"></i>Providers Found
+                            <span class="badge bg-light text-dark ms-2" id="providerCount">0</span>
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="providerList" style="height: 600px; overflow-y: auto;">
+                            <div class="text-center text-muted py-5">
+                                <i class="fas fa-search fa-3x mb-3"></i>
+                                <p>Search for providers to see results here</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div class="row mt-4" id="loadingIndicator" style="display: none;">
+            <div class="col-12 text-center">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 text-muted">Searching for providers...</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let map;
+let markers = [];
+let currentLocation = null;
+let providers = [];
+
+// Initialize map
+function initMap() {
+    map = L.map('providerMap').setView([40.7128, -74.0060], 10);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+}
+
+// Get user's location
+function getUserLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                currentLocation = { lat, lng };
+                
+                // Update map view
+                map.setView([lat, lng], 12);
+                
+                // Add user location marker
+                L.marker([lat, lng])
+                    .addTo(map)
+                    .bindPopup('Your Location')
+                    .openPopup();
+                
+                // Update location input
+                document.getElementById('locationInput').value = 'Your Current Location';
+                
+                // Auto-search for providers
+                searchProviders();
+            },
+            function(error) {
+                console.error('Error getting location:', error);
+                alert('Unable to get your location. Please enter an address manually.');
+            }
+        );
+    } else {
+        alert('Geolocation is not supported by this browser.');
+    }
+}
+
+// Search for providers
+async function searchProviders() {
+    const locationInput = document.getElementById('locationInput').value;
+    const insuranceType = document.getElementById('insuranceType').value;
+    const radius = document.getElementById('searchRadius').value;
+    const providerType = document.getElementById('providerType').value;
+    const specialty = document.getElementById('specialty').value;
+    const minRating = document.getElementById('minRating').value;
+    
+    if (!locationInput && !currentLocation) {
+        alert('Please enter a location or use your current location.');
+        return;
+    }
+    
+    // Show loading
+    document.getElementById('loadingIndicator').style.display = 'block';
+    
+    try {
+        let lat, lng;
+        
+        if (currentLocation) {
+            lat = currentLocation.lat;
+            lng = currentLocation.lng;
+        } else {
+            // Geocode the address
+            const geocodeResponse = await fetch(`/api/geocode?address=${encodeURIComponent(locationInput)}`);
+            const geocodeData = await geocodeResponse.json();
+            
+            if (!geocodeData.success) {
+                throw new Error('Unable to geocode address');
+            }
+            
+            lat = geocodeData.lat;
+            lng = geocodeData.lng;
+            
+            // Update map view
+            map.setView([lat, lng], 12);
+        }
+        
+        // Build query parameters
+        const params = new URLSearchParams({
+            lat: lat,
+            lng: lng,
+            radius: radius,
+            insurance_type: insuranceType
+        });
+        
+        if (providerType) params.append('provider_type', providerType);
+        if (specialty) params.append('specialty', specialty);
+        if (minRating > 0) params.append('min_rating', minRating);
+        
+        // Fetch providers
+        const response = await fetch(`/api/providers?${params}`);
+        const data = await response.json();
+        
+        if (data.success) {
+            providers = data.providers;
+            displayProviders(providers);
+            updateMap(providers, lat, lng);
+        } else {
+            throw new Error(data.error || 'Failed to fetch providers');
+        }
+        
+    } catch (error) {
+        console.error('Error searching providers:', error);
+        alert('Error searching for providers: ' + error.message);
+    } finally {
+        document.getElementById('loadingIndicator').style.display = 'none';
+    }
+}
+
+// Display providers in the list
+function displayProviders(providers) {
+    const providerList = document.getElementById('providerList');
+    const providerCount = document.getElementById('providerCount');
+    
+    providerCount.textContent = providers.length;
+    
+    if (providers.length === 0) {
+        providerList.innerHTML = `
+            <div class="text-center text-muted py-5">
+                <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+                <p>No providers found matching your criteria</p>
+                <p class="small">Try adjusting your filters or search radius</p>
+            </div>
+        `;
+        return;
+    }
+    
+    providerList.innerHTML = providers.map(provider => `
+        <div class="provider-item p-3 border-bottom" data-provider-id="${provider.id}">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h6 class="mb-1">${provider.name}</h6>
+                <span class="badge bg-primary">${provider.type}</span>
+            </div>
+            ${provider.specialty ? `<p class="text-muted small mb-1">${provider.specialty}</p>` : ''}
+            <p class="text-muted small mb-1">
+                <i class="fas fa-map-marker-alt me-1"></i>
+                ${provider.address}, ${provider.city}, ${provider.state} ${provider.zip}
+            </p>
+            <p class="text-muted small mb-1">
+                <i class="fas fa-phone me-1"></i>${provider.phone}
+            </p>
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="text-warning">
+                        ${'★'.repeat(Math.floor(provider.rating))}${'☆'.repeat(5 - Math.floor(provider.rating))}
+                    </span>
+                    <span class="text-muted small ms-1">${provider.rating}</span>
+                </div>
+                <span class="text-muted small">${provider.distance} miles</span>
+            </div>
+            ${provider.available_appointments ? `
+                <div class="mt-2">
+                    <span class="badge bg-success">Available: ${provider.next_available}</span>
+                </div>
+            ` : ''}
+        </div>
+    `).join('');
+    
+    // Add click handlers to provider items
+    document.querySelectorAll('.provider-item').forEach((item, index) => {
+        item.addEventListener('click', () => {
+            const provider = providers[index];
+            map.setView([provider.lat, provider.lng], 15);
+            
+            // Highlight marker
+            markers.forEach(marker => marker.setIcon(L.Icon.Default()));
+            markers[index].setIcon(L.Icon.Red());
+        });
+    });
+}
+
+// Update map with providers
+function updateMap(providers, centerLat, centerLng) {
+    // Clear existing markers
+    markers.forEach(marker => map.removeLayer(marker));
+    markers = [];
+    
+    // Add provider markers
+    providers.forEach((provider, index) => {
+        const marker = L.marker([provider.lat, provider.lng])
+            .addTo(map)
+            .bindPopup(`
+                <div class="text-center">
+                    <h6>${provider.name}</h6>
+                    <p class="mb-1">${provider.type}</p>
+                    ${provider.specialty ? `<p class="mb-1">${provider.specialty}</p>` : ''}
+                    <p class="mb-1">${provider.address}</p>
+                    <p class="mb-1">${provider.city}, ${provider.state} ${provider.zip}</p>
+                    <p class="mb-1">${provider.phone}</p>
+                    <p class="mb-0">
+                        <span class="text-warning">${'★'.repeat(Math.floor(provider.rating))}</span>
+                        ${provider.rating} • ${provider.distance} miles
+                    </p>
+                </div>
+            `);
+        
+        markers.push(marker);
+    });
+    
+    // Fit map to show all markers
+    if (providers.length > 0) {
+        const group = new L.featureGroup(markers);
+        map.fitBounds(group.getBounds().pad(0.1));
+    }
+}
+
+// Event listeners
+document.addEventListener('DOMContentLoaded', function() {
+    initMap();
+    
+    // Load selected insurance from localStorage
+    const selectedInsurance = localStorage.getItem('selectedInsurance');
+    if (selectedInsurance) {
+        const insurance = JSON.parse(selectedInsurance);
+        document.getElementById('insuranceType').value = insurance.planType || 'PPO';
+    }
+    
+    // Use my location button
+    document.getElementById('useMyLocation').addEventListener('click', getUserLocation);
+    
+    // Search button
+    document.getElementById('searchProviders').addEventListener('click', searchProviders);
+    
+    // Enter key in location input
+    document.getElementById('locationInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            searchProviders();
+        }
+    });
+    
+    // Toggle filters
+    document.getElementById('toggleFilters').addEventListener('click', function() {
+        const filters = document.getElementById('additionalFilters');
+        const button = this;
+        
+        if (filters.style.display === 'none') {
+            filters.style.display = 'block';
+            button.innerHTML = '<i class="fas fa-filter me-2"></i>Hide Additional Filters';
+        } else {
+            filters.style.display = 'none';
+            button.innerHTML = '<i class="fas fa-filter me-2"></i>Show Additional Filters';
+        }
+    });
+    
+    // Clear filters
+    document.getElementById('clearFilters').addEventListener('click', function() {
+        document.getElementById('providerType').value = '';
+        document.getElementById('specialty').value = '';
+        document.getElementById('minRating').value = '0';
+        
+        if (providers.length > 0) {
+            searchProviders();
+        }
+    });
+    
+    // Filter change handlers
+    ['providerType', 'specialty', 'minRating'].forEach(filterId => {
+        document.getElementById(filterId).addEventListener('change', function() {
+            if (providers.length > 0) {
+                searchProviders();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
