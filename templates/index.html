@@ -3,36 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="HealthSearch - Find healthcare providers who accept your insurance plan. Real-time geocoding, interactive maps, and comprehensive provider search.">
+    <meta name="keywords" content="healthcare, providers, insurance, doctors, specialists, medical, search, map">
+    <meta name="author" content="HealthSearch Team">
+    
     <title>HealthSearch - Find Healthcare Providers</title>
     
-    <!-- Bootstrap CSS -->
+    <!-- =============================================================================
+         EXTERNAL DEPENDENCIES
+         ============================================================================= -->
+    
+    <!-- Bootstrap 5 CSS Framework -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     
-    <!-- Font Awesome -->
+    <!-- Font Awesome 6 Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Google Fonts -->
+    <!-- Google Fonts - Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
-    <!-- Leaflet CSS -->
+    <!-- Leaflet.js CSS for Interactive Maps -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    
+    <!-- =============================================================================
+         CUSTOM STYLES
+         ============================================================================= -->
     
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <!-- Navigation -->
+    <!-- =============================================================================
+         NAVIGATION BAR
+         ============================================================================= -->
+    
     <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
         <div class="container">
+            <!-- Brand Logo -->
             <a class="navbar-brand" href="#">
                 <i class="fas fa-heartbeat me-2"></i>
                 HealthSearch
             </a>
             
+            <!-- Mobile Toggle Button -->
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
             
+            <!-- Navigation Menu -->
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item">
@@ -49,10 +67,14 @@
         </div>
     </nav>
 
-    <!-- Hero Section -->
+    <!-- =============================================================================
+         HERO SECTION
+         ============================================================================= -->
+    
     <section id="hero" class="hero-section">
         <div class="container">
             <div class="row align-items-center min-vh-100">
+                <!-- Hero Content -->
                 <div class="col-lg-6">
                     <h1 class="hero-title">
                         Find Healthcare Providers
@@ -72,6 +94,8 @@
                         </a>
                     </div>
                 </div>
+                
+                <!-- Hero Visual -->
                 <div class="col-lg-6">
                     <div class="hero-image">
                         <i class="fas fa-map-marked-alt fa-8x text-primary opacity-25"></i>
@@ -81,19 +105,23 @@
         </div>
     </section>
 
-    <!-- Search Section -->
+    <!-- =============================================================================
+         SEARCH SECTION
+         ============================================================================= -->
+    
     <section id="search" class="search-section py-5">
         <div class="container">
             <div class="row">
+                <!-- Search Controls Sidebar -->
                 <div class="col-lg-4">
-                    <!-- Search Controls -->
                     <div class="search-controls">
                         <h3 class="mb-4">
                             <i class="fas fa-filter me-2"></i>Search Filters
                         </h3>
                         
+                        <!-- Search Form -->
                         <form id="searchForm">
-                            <!-- Insurance Provider -->
+                            <!-- Insurance Provider Selection -->
                             <div class="mb-3">
                                 <label for="insuranceProvider" class="form-label">Insurance Provider *</label>
                                 <select class="form-select" id="insuranceProvider" required>
@@ -107,7 +135,7 @@
                                 </select>
                             </div>
                             
-                            <!-- Plan Type -->
+                            <!-- Plan Type Selection -->
                             <div class="mb-3">
                                 <label for="planType" class="form-label">Plan Type *</label>
                                 <select class="form-select" id="planType" required>
@@ -122,7 +150,7 @@
                                 </select>
                             </div>
                             
-                            <!-- Location -->
+                            <!-- Location Input -->
                             <div class="mb-3">
                                 <label for="locationInput" class="form-label">Location *</label>
                                 <div class="input-group">
@@ -160,7 +188,7 @@
                                 </select>
                             </div>
                             
-                            <!-- Specialty (shown only when Specialist is selected) -->
+                            <!-- Specialty Selection (shown only when Specialist is selected) -->
                             <div class="mb-3" id="specialtyGroup" style="display: none;">
                                 <label for="specialty" class="form-label">Specialty</label>
                                 <select class="form-select" id="specialty">
@@ -185,8 +213,8 @@
                     </div>
                 </div>
                 
+                <!-- Results Container -->
                 <div class="col-lg-8">
-                    <!-- Results Container -->
                     <div class="results-container">
                         <!-- Loading State -->
                         <div id="loadingState" class="text-center py-5" style="display: none;">
@@ -209,7 +237,7 @@
                             </div>
                         </div>
                         
-                        <!-- Map Container -->
+                        <!-- Interactive Map Container -->
                         <div class="map-container mb-4">
                             <div id="providerMap" class="provider-map"></div>
                         </div>
@@ -228,7 +256,10 @@
         </div>
     </section>
 
-    <!-- About Section -->
+    <!-- =============================================================================
+         ABOUT SECTION
+         ============================================================================= -->
+    
     <section id="about" class="about-section py-5">
         <div class="container">
             <div class="row">
@@ -238,6 +269,7 @@
                         Your trusted platform for finding healthcare providers that accept your insurance
                     </p>
                     
+                    <!-- Feature Cards -->
                     <div class="row mt-5">
                         <div class="col-md-4">
                             <div class="feature-card text-center p-4">
@@ -266,7 +298,10 @@
         </div>
     </section>
 
-    <!-- Contact Section -->
+    <!-- =============================================================================
+         CONTACT SECTION
+         ============================================================================= -->
+    
     <section id="contact" class="contact-section py-5">
         <div class="container">
             <div class="row">
@@ -276,6 +311,7 @@
                         Have questions or need support? We're here to help!
                     </p>
                     
+                    <!-- Contact Information -->
                     <div class="row mt-5">
                         <div class="col-md-4">
                             <div class="contact-info">
@@ -304,10 +340,14 @@
         </div>
     </section>
 
-    <!-- Footer -->
+    <!-- =============================================================================
+         FOOTER
+         ============================================================================= -->
+    
     <footer class="footer py-5">
         <div class="container">
             <div class="row">
+                <!-- Company Information -->
                 <div class="col-lg-3 col-md-6 mb-4">
                     <h5 class="text-white mb-3">HealthSearch</h5>
                     <p class="text-muted">
@@ -321,6 +361,7 @@
                     </div>
                 </div>
                 
+                <!-- Quick Links -->
                 <div class="col-lg-3 col-md-6 mb-4">
                     <h6 class="text-white mb-3">Quick Links</h6>
                     <ul class="list-unstyled">
@@ -331,6 +372,7 @@
                     </ul>
                 </div>
                 
+                <!-- Insurance Types -->
                 <div class="col-lg-3 col-md-6 mb-4">
                     <h6 class="text-white mb-3">Insurance Types</h6>
                     <ul class="list-unstyled">
@@ -341,6 +383,7 @@
                     </ul>
                 </div>
                 
+                <!-- Resources -->
                 <div class="col-lg-3 col-md-6 mb-4">
                     <h6 class="text-white mb-3">Resources</h6>
                     <ul class="list-unstyled">
@@ -352,8 +395,10 @@
                 </div>
             </div>
             
+            <!-- Footer Divider -->
             <hr class="my-4">
             
+            <!-- Copyright and Credits -->
             <div class="row align-items-center">
                 <div class="col-md-6">
                     <p class="text-muted mb-0">
@@ -369,13 +414,21 @@
         </div>
     </footer>
 
-    <!-- Bootstrap JS -->
+    <!-- =============================================================================
+         JAVASCRIPT DEPENDENCIES
+         ============================================================================= -->
+    
+    <!-- Bootstrap 5 JavaScript Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
-    <!-- Leaflet JS -->
+    <!-- Leaflet.js for Interactive Maps -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     
-    <!-- Custom JS -->
+    <!-- =============================================================================
+         CUSTOM JAVASCRIPT
+         ============================================================================= -->
+    
+    <!-- HealthSearch Application JavaScript -->
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

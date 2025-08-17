@@ -1,13 +1,30 @@
-// HealthSearch - Frontend JavaScript for Python Backend
+/**
+ * HealthSearch - Frontend JavaScript for Python Backend
+ * 
+ * A clean, modern JavaScript application that communicates with the Python Flask backend
+ * to provide healthcare provider search functionality with interactive mapping.
+ * 
+ * @author HealthSearch Team
+ * @version 1.0.0
+ */
 
-// Global variables
-let map;
-let markers = [];
-let currentLocation = null;
-let providers = [];
-let selectedProvider = null;
+// =============================================================================
+// GLOBAL VARIABLES
+// =============================================================================
 
-// Initialize the application
+let map;                    // Leaflet map instance
+let markers = [];           // Array of map markers
+let currentLocation = null; // User's current location
+let providers = [];         // Search results
+let selectedProvider = null; // Currently selected provider
+
+// =============================================================================
+// INITIALIZATION
+// =============================================================================
+
+/**
+ * Initialize the application when DOM is loaded
+ */
 document.addEventListener('DOMContentLoaded', function() {
     console.log('🚀 HealthSearch Frontend initializing...');
     
@@ -18,17 +35,19 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('✅ HealthSearch Frontend initialized successfully!');
 });
 
-// Initialize Leaflet map
+/**
+ * Initialize Leaflet map with OpenStreetMap tiles
+ */
 function initializeMap() {
     if (typeof L === 'undefined') {
         console.error('Leaflet not loaded');
         return;
     }
     
-    // Initialize map centered on US
+    // Initialize map centered on United States
     map = L.map('providerMap').setView([39.8283, -98.5795], 4);
     
-    // Add OpenStreetMap tiles
+    // Add OpenStreetMap tiles with attribution
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap contributors'
     }).addTo(map);
@@ -36,7 +55,9 @@ function initializeMap() {
     console.log('🗺️ Map initialized');
 }
 
-// Initialize event listeners
+/**
+ * Initialize all event listeners for user interactions
+ */
 function initializeEventListeners() {
     // Provider type change handler
     const providerTypeSelect = document.getElementById('providerType');
@@ -84,7 +105,9 @@ function initializeEventListeners() {
     }
 }
 
-// Initialize smooth scrolling for navigation
+/**
+ * Initialize smooth scrolling for navigation links
+ */
 function initializeSmoothScrolling() {
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
@@ -100,7 +123,13 @@ function initializeSmoothScrolling() {
     });
 }
 
-// Get user's current location
+// =============================================================================
+// LOCATION SERVICES
+// =============================================================================
+
+/**
+ * Get user's current location using browser geolocation API
+ */
 function getUserLocation() {
     if (navigator.geolocation) {
         const locationInput = document.getElementById('locationInput');
@@ -109,16 +138,17 @@ function getUserLocation() {
         }
         
         navigator.geolocation.getCurrentPosition(
+            // Success callback
             function(position) {
                 const lat = position.coords.latitude;
                 const lng = position.coords.longitude;
                 currentLocation = { lat, lng };
                 
-                // Update map view
+                // Update map view to user location
                 if (map) {
                     map.setView([lat, lng], 12);
                     
-                    // Add user location marker
+                    // Add user location marker with custom icon
                     L.marker([lat, lng], {
                         icon: L.divIcon({
                             className: 'user-location-marker',
@@ -136,9 +166,10 @@ function getUserLocation() {
                     locationInput.value = 'Your Current Location';
                 }
                 
-                // Auto-search for providers
+                // Auto-search for providers at user location
                 searchProviders();
             },
+            // Error callback
             function(error) {
                 console.error('Error getting location:', error);
                 if (locationInput) {
@@ -153,8 +184,15 @@ function getUserLocation() {
     }
 }
 
-// Search for healthcare providers using Python backend
+// =============================================================================
+// PROVIDER SEARCH
+// =============================================================================
+
+/**
+ * Search for healthcare providers using Python backend API
+ */
 async function searchProviders() {
+    // Get form elements
     const insuranceProvider = document.getElementById('insuranceProvider');
     const planType = document.getElementById('planType');
     const locationInput = document.getElementById('locationInput');
@@ -177,7 +215,7 @@ async function searchProviders() {
     showLoadingState();
     
     try {
-        // Prepare search data
+        // Prepare search data for API
         const searchData = {
             insuranceProvider: insuranceProvider.value,
             planType: planType.value,
@@ -201,6 +239,7 @@ async function searchProviders() {
             body: JSON.stringify(searchData)
         });
         
+        // Handle API response
         if (!response.ok) {
             const errorData = await response.json();
             throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
@@ -233,15 +272,24 @@ async function searchProviders() {
     }
 }
 
-// Display providers in the list
+// =============================================================================
+// RESULTS DISPLAY
+// =============================================================================
+
+/**
+ * Display providers in the results list
+ * @param {Array} providers - Array of provider objects
+ */
 function displayProviders(providers) {
     const providerList = document.getElementById('providerList');
     const providerCount = document.getElementById('providerCount');
     
     if (!providerList || !providerCount) return;
     
+    // Update provider count
     providerCount.textContent = providers.length;
     
+    // Handle empty results
     if (providers.length === 0) {
         providerList.innerHTML = `
             <div class="text-center text-muted py-5">
@@ -253,6 +301,7 @@ function displayProviders(providers) {
         return;
     }
     
+    // Generate HTML for each provider
     providerList.innerHTML = providers.map((provider, index) => `
         <div class="provider-item" data-provider-id="${provider.id}">
             <div class="provider-header">
@@ -324,11 +373,12 @@ function displayProviders(providers) {
         </div>
     `).join('');
     
-    // Add click handlers to provider items
+    // Add click handlers to provider items for map interaction
     document.querySelectorAll('.provider-item').forEach((item, index) => {
         item.addEventListener('click', () => {
             const provider = providers[index];
             if (map) {
+                // Center map on selected provider
                 map.setView([provider.lat, provider.lng], 15);
                 
                 // Highlight marker
@@ -341,7 +391,16 @@ function displayProviders(providers) {
     });
 }
 
-// Update map with providers
+// =============================================================================
+// MAP MANAGEMENT
+// =============================================================================
+
+/**
+ * Update map with provider markers
+ * @param {Array} providers - Array of provider objects
+ * @param {number} centerLat - Center latitude
+ * @param {number} centerLng - Center longitude
+ */
 function updateMap(providers, centerLat, centerLng) {
     if (!map) return;
     
@@ -383,7 +442,13 @@ function updateMap(providers, centerLat, centerLng) {
     }
 }
 
-// Toggle between map and list view
+// =============================================================================
+// UI INTERACTIONS
+// =============================================================================
+
+/**
+ * Toggle between map and list view
+ */
 function toggleView() {
     const mapContainer = document.querySelector('.map-container');
     const resultsList = document.querySelector('.results-list');
@@ -397,13 +462,19 @@ function toggleView() {
     }
 }
 
-// View provider details
+/**
+ * View detailed information about a provider
+ * @param {number} providerIndex - Index of provider in the providers array
+ */
 function viewProviderDetails(providerIndex) {
     const provider = providers[providerIndex];
     alert(`Provider Details:\n\nName: ${provider.name}\nType: ${provider.type}\nSpecialty: ${provider.specialty || 'N/A'}\nAddress: ${provider.address}, ${provider.city}, ${provider.state} ${provider.zip}\nPhone: ${provider.phone}\nRating: ${provider.rating}/5\nInsurance: ${provider.accepts_insurance ? 'Accepted' : 'Not Accepted'}\nDistance: ${provider.distance} miles\nAppointments: ${provider.available_appointments ? 'Available' : 'Not Available'}\nNew Patients: ${provider.accepting_new_patients ? 'Accepting' : 'Not Accepting'}`);
 }
 
-// Select a provider
+/**
+ * Select a provider for further action
+ * @param {number} providerIndex - Index of provider in the providers array
+ */
 function selectProvider(providerIndex) {
     const provider = providers[providerIndex];
     selectedProvider = provider;
@@ -421,7 +492,13 @@ function selectProvider(providerIndex) {
     alert(`Provider selected: ${provider.name}\n\nIn a real application, this would:\n- Save your selection\n- Show appointment booking options\n- Provide directions and contact information\n- Allow you to save to favorites`);
 }
 
-// Show loading state
+// =============================================================================
+// UTILITY FUNCTIONS
+// =============================================================================
+
+/**
+ * Show loading state during API calls
+ */
 function showLoadingState() {
     const loadingState = document.getElementById('loadingState');
     if (loadingState) {
@@ -429,7 +506,9 @@ function showLoadingState() {
     }
 }
 
-// Hide loading state
+/**
+ * Hide loading state after API calls complete
+ */
 function hideLoadingState() {
     const loadingState = document.getElementById('loadingState');
     if (loadingState) {
@@ -437,7 +516,10 @@ function hideLoadingState() {
     }
 }
 
-// Show error message
+/**
+ * Show error message when API calls fail
+ * @param {string} message - Error message to display
+ */
 function showErrorMessage(message) {
     const providerList = document.getElementById('providerList');
     if (providerList) {
@@ -454,6 +536,10 @@ function showErrorMessage(message) {
     }
 }
 
-// Make functions globally available
+// =============================================================================
+// GLOBAL FUNCTION EXPORTS
+// =============================================================================
+
+// Make functions globally available for HTML onclick handlers
 window.viewProviderDetails = viewProviderDetails;
 window.selectProvider = selectProvider;
